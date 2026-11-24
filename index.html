@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Request Paper Bag &amp; Uniform Outlet</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ee;--ink:#1f2a37;--muted:#5f6b7a;--line:#d6d9de;--accent:#ff8a00;--bad:#c8373b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:18px 20px;display:flex;align-items:center;gap:16px;border-bottom:4px solid var(--accent)}
+header img{height:52px;max-width:140px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
+header h1{margin:0;font:700 clamp(24px,5vw,36px)/1.1 "Barlow Condensed",sans-serif}
+header p{margin:4px 0 0;color:#c9d0da}
+main{max-width:560px;margin:0 auto;padding:20px;display:grid;gap:14px}
+section{background:#fff;border:1px solid var(--line);border-radius:6px;padding:20px}
+h2{margin:0 0 4px;font:700 22px "Barlow Condensed",sans-serif}
+label{display:block;font-weight:600;margin:14px 0 4px}h2+label{margin-top:8px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff;color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #2b6cff;outline-offset:2px}
+.stok{margin:12px 0 0;padding:10px 12px;border-radius:6px;background:#eef6f1;color:#145c3a;font-weight:600}
+.stok.low{background:#f8e6e7;color:#8f2226}
+.add{margin-top:14px;width:100%;padding:12px;border:2px solid var(--ink);border-radius:6px;background:#fff;color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.add:disabled{opacity:.4;cursor:not-allowed}
+.go{width:100%;padding:13px;border:0;border-radius:6px;background:var(--ink);color:#fff;font:600 16px Barlow,sans-serif;cursor:pointer}
+.go:disabled{opacity:.45;cursor:not-allowed}
+#cart{list-style:none;margin:10px 0 16px;padding:0}
+#cart li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;margin-bottom:8px}
+#cart .rm{border:1px solid var(--line);background:#fff;border-radius:6px;width:36px;height:36px;font-size:20px;color:var(--bad);cursor:pointer}
+.empty{color:var(--muted);margin:10px 0 16px}
+#msg{margin-top:12px;padding:10px 12px;border-radius:6px}
+.ok{background:#e3f4ec;color:#145c3a}.err{background:#f8e6e7;color:#8f2226}
+</style>
+</head>
+<body>
+<header>
+  <!-- Upload file logo Anda ke GitHub dengan nama logo.png (satu folder dengan file ini) -->
+  <img id="logo" src="logo.png" alt="Logo perusahaan" onerror="this.remove()">
+  <div><h1>Request Paper Bag &amp; Uniform</h1><p>Isi form untuk request ke outlet.</p></div>
+</header>
+<main>
+  <form id="f" style="display:contents">
+    <section>
+      <h2>Data pemohon</h2>
+      <label for="nama">Nama</label>
+      <input id="nama" required maxlength="60" autocomplete="name">
+      <label for="outlet">Nomor outlet</label>
+      <select id="outlet" required></select>
+    </section>
+
+    <section>
+      <h2>Tambah item</h2>
+      <label for="jenis">Jenis request</label>
+      <select id="jenis"></select>
+      <div id="det" hidden>
+        <div id="wWarna" hidden><label for="warna">Warna</label><select id="warna"></select></div>
+        <label for="size">Size</label><select id="size"></select>
+        <div id="stok" class="stok" role="status"></div>
+        <label for="qty">Jumlah</label><select id="qty"></select>
+        <button type="button" class="add" id="add" disabled>+ Tambah ke daftar</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Daftar request</h2>
+      <p class="empty" id="empty">Belum ada item. Pilih jenis, size, dan jumlah di atas, lalu tekan Tambah ke daftar. Boleh menambah beberapa size atau warna.</p>
+      <ul id="cart"></ul>
+      <button class="go" id="btn" disabled>Kirim request</button>
+      <div id="msg" hidden role="status"></div>
+    </section>
+  </form>
+</main>
+
+<script>
+// Ganti dengan URL Web App dari Google Apps Script (lihat panduan)
+const API_URL = "https://script.google.com/macros/s/AKfycbyaVegJlRS5DgoxsIg-38tjUSMXxpYfOPaOVekwQlvt1HG-X0TiDF16kw5JUKfHpjB2kA/exec";
+const SIZES = { "Paper Bag": ["S", "M", "L", "XL"], "Uniform": ["S", "M", "L", "XL", "XXL", "XXXL"] };
+const COLORS = ["Orange", "Pink"];
+const OUTLETS = Array.from({ length: 15 }, (_, i) => String(6001 + i));
+const MAX_QTY = 50; // jumlah terbanyak yang tampil di dropdown
+
+const $ = id => document.getElementById(id);
+let stock = null, cart = [];
+
+function fill(sel, items, placeholder) {
+  sel.innerHTML = "";
+  if (placeholder) { const o = document.createElement("option"); o.value = ""; o.textContent = placeholder; sel.appendChild(o); }
+  items.forEach(v => { const o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); });
+}
+function say(text, cls) { const m = $("msg"); m.textContent = text; m.className = cls || ""; m.hidden = !text; }
+function cur() { const j = $("jenis").value; return { j, w: j === "Uniform" ? $("warna").value : "-", s: $("size").value }; }
+const same = (x, j, w, s) => x.jenis === j && x.warna === w && x.size === s;
+const inCart = (j, w, s) => { const it = cart.find(x => same(x, j, w, s)); return it ? it.qty : 0; };
+
+function avail() { // stok di sheet dikurangi item yang sudah ada di daftar
+  if (!stock) return null;
+  const { j, w, s } = cur(), r = stock.find(x => same(x, j, w, s));
+  return r ? r.tersedia - inCart(j, w, s) : null;
+}
+
+function update() {
+  const j = $("jenis").value;
+  $("det").hidden = !j; $("wWarna").hidden = j !== "Uniform";
+  if (!j) return;
+  const a = avail(), st = $("stok"), prev = $("qty").value, { w, s } = cur(), c = inCart(j, w, s);
+  if (a === null) {
+    st.textContent = stock ? "Stok item ini belum terdaftar." : "Memuat data stok…"; st.className = "stok low";
+    fill($("qty"), []); $("qty").disabled = true; $("add").disabled = true; return;
+  }
+  st.textContent = a > 0 ? "Stok tersedia: " + a + (c ? " (setelah " + c + " di daftar)" : "") : (c ? "Seluruh stok sudah ada di daftar" : "Stok habis");
+  st.className = "stok" + (a > 0 ? "" : " low");
+  const n = Math.min(a, MAX_QTY);
+  fill($("qty"), Array.from({ length: n }, (_, i) => String(i + 1)));
+  if (prev && Number(prev) <= n) $("qty").value = prev;
+  $("qty").disabled = n === 0; $("add").disabled = n === 0;
+}
+
+function renderCart() {
+  const ul = $("cart"); ul.innerHTML = "";
+  cart.forEach((it, i) => {
+    const li = document.createElement("li");
+    const t = document.createElement("span");
+    t.textContent = [it.jenis, it.warna === "-" ? "" : it.warna, it.size].filter(Boolean).join(" · ") + " — " + it.qty + " pcs";
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "rm"; b.textContent = "×"; b.setAttribute("aria-label", "Hapus item");
+    b.onclick = () => { cart.splice(i, 1); renderCart(); update(); };
+    li.append(t, b); ul.appendChild(li);
+  });
+  $("empty").hidden = cart.length > 0;
+  $("btn").disabled = cart.length === 0;
+  $("btn").textContent = cart.length ? "Kirim request (" + cart.length + " item)" : "Kirim request";
+}
+
+async function loadStock() {
+  try {
+    const r = await fetch(API_URL + "?t=" + Date.now());
+    const res = await r.json();
+    if (res.ok) stock = res.stock;
+  } catch (e) { say("Gagal memuat data stok. Muat ulang halaman atau hubungi alfi.", "err"); }
+  update();
+}
+
+$("jenis").onchange = () => { fill($("size"), SIZES[$("jenis").value] || []); update(); };
+$("size").onchange = $("warna").onchange = update;
+
+$("add").onclick = () => {
+  const { j, w, s } = cur(), q = Number($("qty").value);
+  if (!j || !s || !(q >= 1)) return;
+  const ex = cart.find(x => same(x, j, w, s));
+  if (ex) ex.qty += q; else cart.push({ jenis: j, warna: w, size: s, qty: q });
+  say(""); renderCart(); update();
+};
+
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  if (!cart.length) return;
+  $("btn").disabled = true; say("Mengirim request…", "ok");
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // text/plain agar tidak kena preflight CORS
+      body: JSON.stringify({ nama: $("nama").value.trim(), outlet: $("outlet").value, items: cart })
+    });
+    const res = await r.json();
+    if (res.ok) {
+      say("Berhasil! " + res.count + " item untuk outlet " + $("outlet").value + " tercatat.", "ok");
+      $("f").reset(); $("det").hidden = true; cart = [];
+    } else say(res.error || "Request gagal.", "err");
+  } catch (err) { say("Koneksi bermasalah. Coba lagi.", "err"); }
+  renderCart(); await loadStock();
+};
+
+fill($("outlet"), OUTLETS, "Pilih outlet…");
+fill($("jenis"), ["Paper Bag", "Uniform"], "Pilih jenis…");
+fill($("warna"), COLORS);
+renderCart(); loadStock();
+</script>
+</body>
+</html>
