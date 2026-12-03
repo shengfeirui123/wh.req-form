@@ -37,7 +37,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 <header>
   <!-- Upload file logo Anda ke GitHub dengan nama logo.png (satu folder dengan file ini) -->
   <img id="logo" src="logo.png" alt="Logo perusahaan" onerror="this.remove()">
-  <div><h1>Request Paper Bag &amp; Uniform</h1><p>Isi form untuk request ke Warehouse.</p></div>
+  <div><h1>Request Paper Bag &amp; Uniform</h1><p>Isi form untuk request ke outlet.</p></div>
 </header>
 <main>
   <form id="f" style="display:contents">
@@ -74,7 +74,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 
 <script>
 // Ganti dengan URL Web App dari Google Apps Script (lihat panduan)
-const API_URL = "https://script.google.com/macros/s/AKfycbyaVegJlRS5DgoxsIg-38tjUSMXxpYfOPaOVekwQlvt1HG-X0TiDF16kw5JUKfHpjB2kA/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzqTo9YHTTwxPwlqolG-qsAx2roq2ibJrBdUGP0ZFwjxLYOaS6JUAeudrXNSmKY0ea7EA/exec";
 const SIZES = { "Paper Bag": ["S", "M", "L", "XL"], "Uniform": ["S", "M", "L", "XL", "XXL", "XXXL"] };
 const COLORS = ["Orange", "Pink"];
 const OUTLETS = Array.from({ length: 30 }, (_, i) => String(6001 + i));
@@ -137,7 +137,7 @@ async function loadStock() {
     const r = await fetch(API_URL + "?t=" + Date.now());
     const res = await r.json();
     if (res.ok) stock = res.stock;
-  } catch (e) { say("Gagal memuat data stok. Muat ulang halaman atau hubungi alfi.", "err"); }
+  } catch (e) { say("Gagal memuat data stok. Muat ulang halaman atau hubungi admin.", "err"); }
   update();
 }
 
