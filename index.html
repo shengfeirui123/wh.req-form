@@ -55,7 +55,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <select id="jenis"></select>
       <div id="det" hidden>
         <div id="wWarna" hidden><label for="warna">Warna</label><select id="warna"></select></div>
-        <label for="size">Size</label><select id="size"></select>
+        <div id="wSize"><label for="size">Size</label><select id="size"></select></div>
         <div id="stok" class="stok" role="status"></div>
         <label for="qty">Jumlah</label><select id="qty"></select>
         <button type="button" class="add" id="add" disabled>+ Tambah ke daftar</button>
@@ -74,8 +74,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 
 <script>
 // Ganti dengan URL Web App dari Google Apps Script (lihat panduan)
-const API_URL = "https://script.google.com/macros/s/AKfycbzqTo9YHTTwxPwlqolG-qsAx2roq2ibJrBdUGP0ZFwjxLYOaS6JUAeudrXNSmKY0ea7EA/exec";
-const SIZES = { "Paper Bag": ["S", "M", "L", "XL"], "Uniform": ["S", "M", "L", "XL", "XXL", "XXXL"] };
+const API_URL = "https://script.google.com/macros/s/AKfycbwbYHZrKaPnqyGAKTZd6pTlFySe2txTkss-L9WfSsESggJWiuYkbnVEI7NCBiap8pCQ/exec";
+const SIZES = { "Paper Bag": ["S", "M", "L", "XL"], "Uniform": ["S", "M", "L", "XL", "XXL", "XXXL"], "Kertas Kasir": [] }; // Kertas Kasir: tanpa size dan warna
 const COLORS = ["Orange", "Pink"];
 const OUTLETS = Array.from({ length: 30 }, (_, i) => String(6001 + i));
 const MAX_QTY = 50; // jumlah terbanyak yang tampil di dropdown
@@ -89,7 +89,7 @@ function fill(sel, items, placeholder) {
   items.forEach(v => { const o = document.createElement("option"); o.value = o.textContent = v; sel.appendChild(o); });
 }
 function say(text, cls) { const m = $("msg"); m.textContent = text; m.className = cls || ""; m.hidden = !text; }
-function cur() { const j = $("jenis").value; return { j, w: j === "Uniform" ? $("warna").value : "-", s: $("size").value }; }
+function cur() { const j = $("jenis").value; return { j, w: j === "Uniform" ? $("warna").value : "-", s: j === "Kertas Kasir" ? "-" : $("size").value }; }
 const same = (x, j, w, s) => x.jenis === j && x.warna === w && x.size === s;
 const inCart = (j, w, s) => { const it = cart.find(x => same(x, j, w, s)); return it ? it.qty : 0; };
 
@@ -101,7 +101,7 @@ function avail() { // stok di sheet dikurangi item yang sudah ada di daftar
 
 function update() {
   const j = $("jenis").value;
-  $("det").hidden = !j; $("wWarna").hidden = j !== "Uniform";
+  $("det").hidden = !j; $("wWarna").hidden = j !== "Uniform"; $("wSize").hidden = j === "Kertas Kasir";
   if (!j) return;
   const a = avail(), st = $("stok"), prev = $("qty").value, { w, s } = cur(), c = inCart(j, w, s);
   if (a === null) {
@@ -121,7 +121,7 @@ function renderCart() {
   cart.forEach((it, i) => {
     const li = document.createElement("li");
     const t = document.createElement("span");
-    t.textContent = [it.jenis, it.warna === "-" ? "" : it.warna, it.size].filter(Boolean).join(" · ") + " — " + it.qty + " pcs";
+    t.textContent = [it.jenis, it.warna === "-" ? "" : it.warna, it.size === "-" ? "" : it.size].filter(Boolean).join(" · ") + " — " + it.qty + " pcs";
     const b = document.createElement("button");
     b.type = "button"; b.className = "rm"; b.textContent = "×"; b.setAttribute("aria-label", "Hapus item");
     b.onclick = () => { cart.splice(i, 1); renderCart(); update(); };
@@ -172,7 +172,7 @@ $("f").onsubmit = async e => {
 };
 
 fill($("outlet"), OUTLETS, "Pilih outlet…");
-fill($("jenis"), ["Paper Bag", "Uniform"], "Pilih jenis…");
+fill($("jenis"), ["Paper Bag", "Uniform", "Kertas Kasir"], "Pilih jenis…");
 fill($("warna"), COLORS);
 renderCart(); loadStock();
 </script>
