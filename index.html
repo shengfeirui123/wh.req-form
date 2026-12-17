@@ -31,6 +31,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .empty{color:var(--muted);margin:10px 0 16px}
 #msg{margin-top:12px;padding:10px 12px;border-radius:6px}
 .ok{background:#e3f4ec;color:#145c3a}.err{background:#f8e6e7;color:#8f2226}
+.warn{margin:10px 0 0;padding:10px 12px;border-radius:6px;background:#fff4d6;color:#6b4a00;font-weight:600}
 .left{display:grid;gap:14px;grid-column:1;align-content:start}
 #hist{grid-column:2;grid-row:1;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:24px}
 #hist h2{font-size:30px;margin-bottom:6px}
@@ -56,6 +57,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
       <input id="nama" required maxlength="60" autocomplete="name">
       <label for="outlet">Nomor outlet</label>
       <select id="outlet" required></select>
+      <p id="dup" class="warn" hidden></p>
     </section>
 
     <section>
@@ -91,7 +93,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 
 <script>
 // Ganti dengan URL Web App dari Google Apps Script (lihat panduan)
-const API_URL = "https://script.google.com/macros/s/AKfycbyQLN3DQxoMFpL4z64BR-7RBvMxQMYmaCBDEcU0KK46beQqt2A_pLmVxt1LVLJl68mmcw/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwMXs1Ki4VhId5f5w2b_7wMhFeYfrckcbeD5k0mZjPvuLUQUka8Row5rlp85DAvUJJE/exec";
 const SIZES = { "Paper Bag": ["S", "M", "L", "XL"], "Uniform": ["S", "M", "L", "XL", "XXL", "XXXL"], "Kertas Kasir": [] }; // Kertas Kasir: tanpa size dan warna
 const COLORS = ["Orange", "Pink"];
 const OUTLETS = Array.from({ length: 30 }, (_, i) => String(6001 + i));
@@ -153,7 +155,7 @@ async function loadStock() {
   try {
     const r = await fetch(API_URL + "?t=" + Date.now());
     const res = await r.json();
-    if (res.ok) { stock = res.stock; reqs = res.requests || []; hariTampil = res.hari_tampil || 1; }
+    if (res.ok) { stock = res.stock; reqs = res.requests || []; hariTampil = typeof res.hari_tampil === "number" ? res.hari_tampil : 1; }
   } catch (e) { say("Gagal memuat data stok. Muat ulang halaman atau hubungi admin.", "err"); }
   update(); renderHist();
 }
@@ -169,9 +171,16 @@ function renderHist() {
     if (!groups[k]) { groups[k] = { waktu: r.waktu, nama: r.nama, outlet: r.outlet, items: [] }; order.push(k); }
     groups[k].items.push(r);
   });
-  $("hn").textContent = hariTampil <= 1
-    ? "Menampilkan request hari ini. Setelah tanggalnya lewat, request otomatis hilang dari halaman ini (tetap tersimpan di Google Sheet)."
-    : "Menampilkan request " + hariTampil + " hari terakhir. Yang lebih lama otomatis hilang dari halaman ini (tetap tersimpan di Google Sheet).";
+  $("hn").textContent = hariTampil === 0
+    ? "Request tampil di sini sampai admin mengubah statusnya menjadi Dikirim. Cek daftar ini dulu supaya toko tidak mengirim request dobel."
+    : hariTampil === 1
+      ? "Menampilkan request hari ini. Setelah tanggalnya lewat, request otomatis hilang dari halaman ini (tetap tersimpan di Google Sheet)."
+      : "Menampilkan request " + hariTampil + " hari terakhir. Yang lebih lama otomatis hilang dari halaman ini (tetap tersimpan di Google Sheet).";
+  // peringatan di bawah pilihan outlet pada form, supaya terlihat juga di HP
+  const mine = $("outlet").value;
+  const n = mine ? new Set(reqs.filter(r => r.outlet === mine).map(r => r.waktu + "|" + r.nama)).size : 0;
+  $("dup").textContent = n ? "Toko " + mine + " sudah punya " + n + " request yang masih tercatat. Cek daftar request sebelum mengirim lagi supaya tidak dobel." : "";
+  $("dup").hidden = !n;
   if (!order.length) {
     const p = document.createElement("p"); p.className = "none";
     p.textContent = o ? "Belum ada request dari toko " + o + "." : "Belum ada request yang masuk.";
