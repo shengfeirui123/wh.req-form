@@ -13,7 +13,7 @@ header{background:var(--ink);color:#fff;padding:18px 20px;display:flex;align-ite
 header img{height:52px;max-width:140px;object-fit:contain;background:#fff;border-radius:6px;padding:4px}
 header h1{margin:0;font:700 clamp(24px,5vw,36px)/1.1 "Barlow Condensed",sans-serif}
 header p{margin:4px 0 0;color:#c9d0da}
-main{max-width:560px;margin:0 auto;padding:20px;display:grid;gap:14px}
+main{max-width:1180px;margin:0 auto;padding:20px;display:grid;grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:20px;align-items:start}
 section{background:#fff;border:1px solid var(--line);border-radius:6px;padding:20px}
 h2{margin:0 0 4px;font:700 22px "Barlow Condensed",sans-serif}
 label{display:block;font-weight:600;margin:14px 0 4px}h2+label{margin-top:8px}
@@ -31,10 +31,15 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
 .empty{color:var(--muted);margin:10px 0 16px}
 #msg{margin-top:12px;padding:10px 12px;border-radius:6px}
 .ok{background:#e3f4ec;color:#145c3a}.err{background:#f8e6e7;color:#8f2226}
-.hc{border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin-bottom:8px}
-.hc .h{font-weight:600}.hc .h span{color:var(--muted);font-weight:400}
-.hc ul{margin:6px 0 0;padding-left:20px}
-#hn{color:var(--muted);font-size:14px;margin:8px 0 12px}.none{color:var(--muted)}
+.left{display:grid;gap:14px;grid-column:1;align-content:start}
+#hist{grid-column:2;grid-row:1;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding:24px}
+#hist h2{font-size:30px;margin-bottom:6px}
+#hist select{font-size:18px;padding:13px 14px}
+.hc{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:6px;padding:14px 16px;margin-bottom:12px;background:#fafbfc}
+.hc .h{font-weight:700;font-size:20px}.hc .h span{color:var(--muted);font-weight:400;font-size:16px}
+.hc ul{margin:8px 0 0;padding-left:22px;font-size:17px}.hc li{padding:2px 0}
+#hn{color:var(--muted);font-size:14px;margin:10px 0 16px}.none{color:var(--muted);font-size:17px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);max-width:560px}.left,#hist{grid-column:1}#hist{grid-row:auto;position:static;max-height:none;padding:20px}}
 </style>
 </head>
 <body>
@@ -44,7 +49,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid 
   <div><h1>Request Paper Bag &amp; Uniform</h1><p>Isi form untuk request ke outlet.</p></div>
 </header>
 <main>
-  <form id="f" style="display:contents">
+  <form id="f" class="left">
     <section>
       <h2>Data pemohon</h2>
       <label for="nama">Nama</label>
